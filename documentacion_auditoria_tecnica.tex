@@ -1,0 +1,412 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+\lstset{
+    language=PHP,
+    basicstyle=\fontsize{9}{11}\ttfamily,
+    keywordstyle=\color{black}\bfseries,
+    commentstyle=\color[gray]{0.6}\itshape,
+    stringstyle=\color{black},
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    breaklines=true,
+    frame=single,
+    framerule=0.5pt,
+    xleftmargin=10pt,
+    xrightmargin=10pt
+}
+
+\lstnewenvironment{php}{\lstset{language=PHP}}{}
+\lstnewenvironment{html}{\lstset{language=HTML}}{}
+\lstnewenvironment{javascript}{\lstset{language=JavaScript}}{}
+\lstnewenvironment{css}{\lstset{language=CSS}}{}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\LARGE\bfseries Sistema RH}\\[0.5cm]
+    {\large\bfseries Documentación Técnica para Auditoría}\\[2cm]
+    
+    \textbf{Tecnologías utilizadas:}\\
+    PHP 7.4+, MySQL 8.0, HTML5, CSS3, JavaScript, Tailwind CSS\\[1cm]
+    
+    \textbf{Arquitectura:}\\
+    Monolito con patrón MVC, autenticación basada en sesiones, diseño responsive\\[2cm]
+    
+    \textbf{Fecha de generación:}\\
+    \today\\[2cm]
+    
+    \vspace*{2cm}
+    \rule{\textwidth}{1pt}
+\end{titlepage}
+
+\section*{Alcance del Documento}
+
+Esta documentación técnica cubre el análisis de la arquitectura, componentes backend en PHP, frontend HTML/PHP, estilos CSS y funcionalidades JavaScript del Sistema de Gestión de Recursos Humanos. Se incluyen los módulos principales de autenticación, dashboard, gestión de pases, vacaciones, préstamos y administración.
+
+\section*{Descripción General del Sistema}
+
+Sistema monolítico de gestión integral de Recursos Humanos desarrollado en PHP con arquitectura basada en módulos. Implementa autenticación segura con sesiones, control de acceso por roles y funcionalidades CRUD para procesos administrativos de RRHH. El sistema maneja solicitudes de pases, vacaciones, préstamos, tiempo extra y gestión de empleados mediante interfaz web responsive.
+
+\section*{Estructura del Proyecto}
+
+\begin{description}
+\item[config/] Archivos de configuración del sistema, seguridad y base de datos
+\item[modules/] Módulos funcionales organizados por dominio (pases, vacaciones, empleados)
+\item[includes/] Componentes compartidos (layout, helpers, CSRF)
+\item[auth/] Sistema de autenticación y autorización
+\item[assets/] Recursos frontend (CSS, JavaScript, fuentes)
+\item[security/] Herramientas de seguridad y monitoreo
+\end{description}
+
+\section*{Componentes Backend (PHP)}
+
+\subsection{index.php}
+Punto de entrada principal del sistema. Gestiona rutas de acceso, sistema de reset y validación de sesiones existentes. Redirige usuarios autenticados al dashboard.
+
+\begin{php}
+<?php
+define('RH_SYSTEM', true);
+require_once __DIR__ . '/error_handler.php';
+require_once __DIR__ . '/config/security.php';
+session_start();
+?>
+\end{php}
+
+\subsection{dashboard.php}
+Controlador principal del panel de administración. Implementa lógica específica por tipo de usuario (supervisor, empleado, RH, gerencia) con estadísticas y actividades personalizadas.
+
+\begin{php}
+<?php
+require_once __DIR__ . '/config/init.php';
+if (!isset($_SESSION['user_id'])) {
+    header('Location: index.php');
+    exit;
+}
+?>
+\end{php}
+
+\subsection{config/init.php}
+Archivo de inicialización centralizado. Carga configuraciones de entorno, seguridad, sesiones y dependencias base del sistema.
+
+\begin{php}
+<?php
+if (!defined('RH_SYSTEM')) {
+    define('RH_SYSTEM', true);
+}
+require_once __DIR__ . '/../error_handler.php';
+require_once __DIR__ . '/environment.php';
+?>
+\end{php}
+
+\subsection{config/database.php}
+Clase Database para gestión de conexiones MySQL. Implementa patrón Singleton con configuración de zona horaria para Coahuila, México.
+
+\begin{php}
+<?php
+class Database {
+    private $host;
+    private $dbname;
+    private $username;
+    private $password;
+    
+    public function connect() {
+        try {
+            $this->pdo = new PDO("mysql:host={$this->host};dbname={$this->dbname};charset=utf8", 
+                                $this->username, $this->password);
+            return $this->pdo;
+        } catch(PDOException $e) {
+            die("Connection failed: " . $e->getMessage());
+        }
+    }
+}
+?>
+\end{php}
+
+\subsection{modules/pases/crear.php}
+Módulo de creación de pases laborales. Gestiona formularios, validaciones y almacenamiento en base de datos con soporte para pases propios y de terceros.
+
+\begin{php}
+<?php
+require_once __DIR__ . '/../../config/init.php';
+if (!isset($_SESSION['user_id']) || $_SESSION['tipo_usuario'] !== 'supervisor') {
+    header('Location: ../../index.php');
+    exit;
+}
+?>
+\end{php}
+
+\subsection{modules/mis_solicitudes.php}
+Módulo consolidado de solicitudes de usuario. Consulta unificadas de solicitudes pendientes, aprobadas y rechazadas del usuario autenticado.
+
+\begin{php}
+<?php
+require_once __DIR__ . '/../config/init.php';
+if (!isset($_SESSION['user_id'])) {
+    header('Location: ../index.php');
+    exit;
+}
+?>
+\end{php}
+
+\subsection{auth/login.php}
+Procesador de autenticación de usuarios. Valida credenciales, establece sesiones y maneja errores de autenticación con protección CSRF.
+
+\begin{php}
+<?php
+require_once __DIR__ . '/../config/init.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_validate();
+    $username = $_POST['username'];
+    $password = $_POST['password'];
+}
+?>
+\end{php}
+
+\subsection{auth/logout.php}
+Procesador de cierre de sesión. Destruye sesión activa y limpia datos de autenticación.
+
+\begin{php}
+<?php
+session_start();
+session_destroy();
+header('Location: ../index.php');
+exit;
+?>
+\end{php}
+
+\subsection{includes/csrf.php}
+Implementación de protección CSRF para formularios. Genera y valida tokens para prevenir ataques de falsificación de solicitudes.
+
+\begin{php}
+<?php
+function csrf_token() {
+    if (!isset($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+?>
+\end{php}
+
+\section*{Componentes Frontend (Vistas HTML / PHP)}
+
+\subsection{includes/layout.php}
+Plantilla principal del sistema. Implementa sidebar responsive, sistema de navegación, cambio de tema y estructura HTML5 semántica.
+
+\begin{html}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?php echo isset($page_title) ? htmlspecialchars($page_title) . ' - Sistema RH' : 'Sistema RH'; ?></title>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 font-inter transition-colors duration-200">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="bg-white dark:bg-gray-800 shadow-2xl transition-all duration-300 ease-in-out w-72 flex-shrink-0 fixed lg:relative z-[60] h-full -translate-x-full lg:translate-x-0">
+        </aside>
+    </div>
+</body>
+</html>
+\end{html}
+
+\subsection{index.php (Vista Login)}
+Interfaz de autenticación con diseño responsivo. Implementa animaciones CSS, validación frontend y experiencia de usuario optimizada para múltiples dispositivos.
+
+\begin{html}
+<form action="auth/login.php" method="POST" class="space-y-6">
+    <?php echo csrf_field(); ?>
+    <div class="animate-fadeInUp delay-500">
+        <label for="username" class="block text-sm font-semibold text-gray-700 mb-2">Usuario</label>
+        <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i data-feather="user" class="w-5 h-5 text-gray-400"></i>
+            </div>
+            <input type="text" id="username" name="username" required 
+                   class="w-full pl-10 pr-3 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-rh-red focus:ring-4 focus:ring-rh-light transition-all duration-300 ease-in-out hover:border-gray-300">
+        </div>
+    </div>
+</form>
+\end{html}
+
+\subsection{dashboard.php (Vista Dashboard)}
+Interfaz principal del sistema con paneles de estadísticas, actividades recientes y acciones rápidas personalizadas por tipo de usuario.
+
+\begin{html}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <div class="flex items-center">
+            <div class="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
+                <i data-feather="file-text" class="w-6 h-6 text-white"></i>
+            </div>
+            <div class="ml-4">
+                <p class="text-sm font-medium text-gray-600">Total Solicitudes</p>
+                <p class="text-2xl font-bold text-gray-900"><?php echo $stats['total_solicitudes'] ?? 0; ?></p>
+            </div>
+        </div>
+    </div>
+</div>
+\end{html}
+
+\section*{Componentes JavaScript}
+
+\subsection{assets/js/feather.min.js}
+Biblioteca de iconos Feather implementada para iconografía consistente en toda la interfaz. Se ejecuta automáticamente para reemplazar elementos con atributos data-feather.
+
+\begin{javascript}
+feather.replace();
+\end{javascript}
+
+\subsection{index.php (Easter Egg Konami)}
+Implementación de código Konami para funcionalidad de easter egg. Detecta secuencia de teclas y reproduce contenido multimedia.
+
+\begin{javascript}
+const konamiCode = [
+    'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 
+    'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 
+    'b', 'a'
+];
+let konamiIndex = 0;
+const konamiAudio = new Audio('jokeaudio.mp3');
+
+window.addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() === konamiCode[konamiIndex].toLowerCase()) {
+        konamiIndex++;
+        if (konamiIndex === konamiCode.length) {
+            showKonamiModal();
+            konamiIndex = 0; 
+        }
+    } else {
+        konamiIndex = 0;
+    }
+});
+\end{javascript}
+
+\subsection{includes/layout.php (Theme Management)}
+Script de detección y aplicación automática de tema oscuro/claro. Gestiona persistencia en localStorage y sincronización con preferencias del sistema.
+
+\begin{javascript}
+// Detectar y aplicar tema INMEDIATAMENTE para evitar parpadeo
+(function() {
+    const preservedTheme = sessionStorage.getItem('preserveTheme');
+    if (preservedTheme) {
+        localStorage.setItem('theme', preservedTheme);
+        sessionStorage.removeItem('preserveTheme');
+    }
+    
+    const savedTheme = localStorage.getItem('theme');
+    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const currentTheme = savedTheme || systemTheme;
+    
+    if (currentTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+    }
+})();
+\end{javascript}
+
+\section*{Componentes de Estilo (CSS)}
+
+\subsection{assets/css/tailwind.css}
+Framework CSS utility-first compilado con configuración personalizada. Incluye variables de color corporativas y utilidades responsive para el sistema.
+
+\begin{css}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+    .btn-primary {
+        @apply bg-rh-red hover:bg-rh-red-dark text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+    }
+    
+    .card {
+        @apply bg-white rounded-xl shadow-sm border border-gray-100 p-6;
+    }
+}
+\end{css}
+
+\subsection{assets/css/fonts.css}
+Configuración tipográfica del sistema. Define fuentes Inter como principal con fallbacks del sistema para optimización de carga y rendimiento.
+
+\begin{css}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+}
+\end{css}
+
+\subsection{index.php (Animaciones CSS)}
+Animaciones personalizadas para elementos de interfaz. Implementa keyframes para efectos de fadeInUp, slideInLeft, slideInRight y elementos flotantes.
+
+\begin{css}
+@keyframes fadeInUp { 
+    from { 
+        opacity: 0; 
+        transform: translateY(30px); 
+    } 
+    to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    } 
+}
+
+@keyframes slideInLeft { 
+    from { 
+        opacity: 0; 
+        transform: translateX(-50px); 
+    } 
+    to { 
+        opacity: 1; 
+        transform: translateX(0); 
+    } 
+}
+
+.animate-fadeInUp { 
+    animation: fadeInUp 0.8s ease-out; 
+}
+
+.animate-slideInLeft { 
+    animation: slideInLeft 0.8s ease-out; 
+}
+\end{css}
+
+\subsection{includes/layout.php (Scrollbar Personalizado)}
+Estilos de scrollbar personalizados con gradientes corporativos. Implementa soporte para modo oscuro y efectos hover.
+
+\begin{css}
+.custom-scrollbar::-webkit-scrollbar { 
+    width: 6px; 
+}
+
+.custom-scrollbar::-webkit-scrollbar-track { 
+    background: rgba(0, 0, 0, 0.05); 
+    border-radius: 3px; 
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb { 
+    background: linear-gradient(135deg, #DC2626, #B91C1C); 
+    border-radius: 3px; 
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { 
+    background: linear-gradient(135deg, #B91C1C, #991B1B); 
+}
+\end{css}
+
+\end{document}

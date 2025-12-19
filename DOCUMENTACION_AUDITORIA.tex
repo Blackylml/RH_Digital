@@ -1,0 +1,720 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{datetime}
+
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+% Configuración de listings
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{white},
+    rulecolor=\color{gray},
+    stringstyle=\color{black},
+    keywordstyle=\color{black},
+    commentstyle=\color{gray},
+    numberstyle=\color{gray},
+    showstringspaces=false,
+    tabsize=4
+}
+
+% Lenguajes específicos
+\lstdefinelanguage{PHP}{
+    language=PHP,
+    morekeywords={isset, array, function, class, public, private, require_once, define, echo}
+}
+
+\lstdefinelanguage{JavaScript}{
+    language=JavaScript,
+    morekeywords={const, let, var, function, class, async, await}
+}
+
+% Estilos de páginas
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sistema RH - Documentación Técnica}
+\lhead{Auditoría de Sistemas}
+\cfoot{\thepage}
+
+\title{\Large\textbf{Documentación Técnica para Auditoría} \\ \vspace{0.5cm} \large Sistema de Gestión de Recursos Humanos}
+\author{Departamento de Auditoría Técnica}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\newpage
+
+\tableofcontents
+
+\newpage
+
+\section{Portada de Documento}
+
+\subsection*{Identificación del Sistema}
+
+\begin{itemize}
+    \item \textbf{Nombre del Sistema:} Sistema de Gestión de Recursos Humanos (RH)
+    \item \textbf{Tipo de Documento:} Documentación Técnica para Auditoría
+    \item \textbf{Tecnologías Utilizadas:} PHP 7+, MySQL, HTML5, CSS3 (Tailwind CSS), JavaScript (Vanilla)
+    \item \textbf{Arquitectura:} Monolito PHP con interfaz modular
+    \item \textbf{Frameworks/Librerías:} Tailwind CSS (compilado), Feather Icons, PDO (MySQL)
+    \item \textbf{Fecha de Generación:} \today
+\end{itemize}
+
+\newpage
+
+\section{Alcance del Documento}
+
+El presente documento técnico cubre los componentes funcionales del Sistema RH, incluyendo:
+
+\begin{itemize}
+    \item Módulos de configuración y seguridad en la capa de inicialización.
+    \item Sistema de autenticación y autorización basado en sesiones.
+    \item Middleware de protección de rutas y validación de tokens CSRF.
+    \item Módulos transaccionales de gestión de recursos humanos (pases, vacaciones, préstamos, etc.).
+    \item Componentes de visualización HTML y estilos CSS compilados desde Tailwind.
+    \item Funciones JavaScript para interactividad del cliente.
+    \item Mecanismos de manejo de errores y logging del sistema.
+\end{itemize}
+
+El alcance \textbf{no} incluye: esquemas de base de datos detallados, procedimientos administrativos, datos de prueba, ni recomendaciones de mejora.
+
+\newpage
+
+\section{Descripción General del Sistema}
+
+El Sistema RH es una plataforma de gestión centralizada de Recursos Humanos que facilita la administración integral de solicitudes, autorizaciones y cambios de estado laboral en una organización. 
+
+El flujo operativo general inicia en la página de autenticación (index.php), donde usuarios validados reciben sesiones seguras con tokens CSRF regenerados. La navegación posterior utiliza un layout maestro (includes/layout.php) que renderiza un sidebar persistente y un área de contenido modular. Según el tipo de usuario (empleado, supervisor, RH, gerencia, seguridad, revisor), se cargan dashboards personalizados y permisos de acceso específicos. Los módulos transaccionales bajo /modules permiten crear, consultar y autorizar solicitudes a través de formularios POST validados. El acceso a datos se realiza mediante la clase Database que encapsula conexiones PDO a MySQL, aplicando sesiones seguras, sanitización de entrada y logs de eventos críticos.
+
+\newpage
+
+\section{Estructura del Proyecto}
+
+El proyecto organiza su código en una estructura modular jerárquica:
+
+\begin{itemize}
+    \item \textbf{/config}: Archivos de inicialización, seguridad, sesión, rutas y base de datos. init.php es el punto central de carga de dependencias.
+    
+    \item \textbf{/includes}: Componentes compartidos como layouts, funciones CSRF, helpers, mailer y funciones de utilidad empleadas en múltiples módulos.
+    
+    \item \textbf{/auth}: Módulos de flujos autenticación (login, logout, registro, recuperación de contraseña, reset de sistema).
+    
+    \item \textbf{/middleware}: Clase AuthGuard que implementa autenticación, autorización por roles y validación de tokens.
+    
+    \item \textbf{/modules}: Directorios temáticos (pases, vacaciones, prestamos, turnos, categorias, seguridad, revisiones, etc.) con lógica de negocio específica.
+    
+    \item \textbf{/assets}: Recursos compilados (css/tailwind.css, css/fonts.css, js/feather.min.js) y carpeta de fuentes.
+    
+    \item \textbf{/security}: Dashboards y herramientas de administración (bloqueo de IPs, monitoreo, panel de seguridad).
+    
+    \item \textbf{/logs}: Directorio de registro de errores, eventos de seguridad y performance (generado en tiempo de ejecución).
+    
+    \item \textbf{/src}: Archivo input.css de configuración Tailwind CSS (punto de entrada para compilación).
+    
+    \item \textbf{/error_pages}: Plantillas HTML estáticas para códigos HTTP (500, 503, etc.).
+\end{itemize}
+
+\newpage
+
+\section{Componentes Backend (PHP)}
+
+\subsection{config/init.php}
+
+Archivo centralizado de inicialización que requiere configuraciones de seguridad, sesión, base de datos y funciones CSRF. Garantiza que todo archivo del sistema tenga acceso a dependencias básicas y que la sesión esté activa. Punto de entrada único recomendado para todos los scripts.
+
+\begin{lstlisting}[language=PHP]
+require_once __DIR__ . '/../error_handler.php';
+require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/session_config.php';
+session_start();
+require_once __DIR__ . '/../includes/csrf.php';
+\end{lstlisting}
+
+\subsection{config/security.php}
+
+Clase SecurityManager que implementa mecanismos de seguridad transversales: validación de intentos de login, manejo de sesiones seguras, sanitización de entrada, logs de eventos de seguridad, obtención de IP real del cliente y emisión de headers de protección contra XSS/CSRF.
+
+\begin{lstlisting}[language=PHP]
+public static function setupSecureSession($userId, $username, $userType) {
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $userId;
+    $_SESSION['nombre_usuario'] = $username;
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+\end{lstlisting}
+
+\subsection{config/session_config.php}
+
+Configuración centralizada de cookies de sesión seguras que se ejecuta antes de session_start(). Establece flags HTTPOnly, SameSite Strict, uso exclusivo de cookies, modo estricto de sesión y tiempo de vida de 1 hora.
+
+\begin{lstlisting}[language=PHP]
+ini_set('session.cookie_httponly', 1);
+ini_set('session.cookie_samesite', 'Strict');
+ini_set('session.use_only_cookies', 1);
+ini_set('session.gc_maxlifetime', 3600);
+\end{lstlisting}
+
+\subsection{config/database.php}
+
+Clase Database que encapsula conexión PDO a MySQL. Extrae credenciales desde variables de entorno y maneja errores de conexión mostrando página 503. Proporciona método getConnection() para acceso a la instancia PDO.
+
+\begin{lstlisting}[language=PHP]
+public function connect() {
+    $this->pdo = new PDO("mysql:host={$this->host};dbname={$this->dbname};charset=utf8", 
+                        $this->username, $this->password);
+    $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    return $this->pdo;
+}
+\end{lstlisting}
+
+\subsection{config/env\_loader.php}
+
+Clase EnvLoader que carga variables de entorno desde archivo .env. Implementa caché en memoria, manejo de comillas, fallback a getenv() y proporciona función helper env() para acceso simplificado.
+
+\begin{lstlisting}[language=PHP]
+public static function get($key, $default = null) {
+    if (isset($_ENV[$key])) return $_ENV[$key];
+    $value = getenv($key);
+    if ($value !== false) return $value;
+    return $default;
+}
+\end{lstlisting}
+
+\subsection{config/environment.php}
+
+Configuración de entorno que detecta automáticamente el tipo de hosting (local, shared, dedicated) y establece rutas base, rutas absolutas y URLs de assets según el contexto. Proporciona funciones helper como asset(), url() y getBaseUrl().
+
+\begin{lstlisting}[language=PHP]
+function detectEnvironment() {
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    if (strpos($host, 'localhost') !== false) return 'local';
+    if (strpos($_SERVER['SCRIPT_NAME'], '/public_html/') !== false) return 'shared';
+    return 'dedicated';
+}
+\end{lstlisting}
+
+\subsection{config/paths.php}
+
+Sistema de rutas dinámicas que resuelve automáticamente rutas base (getRHBaseUrl()), rutas relativas (getRelativePath()) y proporciona funciones rhUrl() y rhPath() para referencias independientes de profundidad en directorios.
+
+\begin{lstlisting}[language=PHP]
+function getRHBaseUrl() {
+    $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'];
+    $rhPos = strpos($_SERVER['SCRIPT_NAME'], '/RH/');
+    return $protocol . '://' . $host . substr($_SERVER['SCRIPT_NAME'], 0, $rhPos + 4);
+}
+\end{lstlisting}
+
+\subsection{middleware/auth\_guard.php}
+
+Clase AuthGuard que implementa middleware de autenticación (requireAuth), autorización por roles (requireRole), validación de tokens CSRF (requireCSRF) y método protect() que combina las tres. Incluye auto-protección basada en rutas de archivo y métodos para consultar información del usuario.
+
+\begin{lstlisting}[language=PHP]
+public static function protect($allowedRoles = null, $requireCSRF = true) {
+    self::requireAuth();
+    if ($allowedRoles !== null) self::requireRole($allowedRoles);
+    if ($requireCSRF) self::requireCSRF();
+}
+\end{lstlisting}
+
+\subsection{includes/csrf.php}
+
+Funciones helper para manejo de tokens CSRF: csrf\_field() que genera input oculto, csrf\_validate() que verifica tokens en POST, csrf\_token() que obtiene el token actual y csrf\_meta() que genera meta tag para AJAX.
+
+\begin{lstlisting}[language=PHP]
+function csrf_field() {
+    $token = SecurityManager::getCSRFToken();
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars($token) . '">';
+}
+\end{lstlisting}
+
+\subsection{includes/helpers.php}
+
+Funciones utilitarias: getCoahuilaTime() que obtiene DateTime en zona horaria de Coahuila (America/Monterrey) y formatDateTimeForDB() que formatea DateTime al formato MySQL.
+
+\begin{lstlisting}[language=PHP]
+function getCoahuilaTime() {
+    $timezone = new DateTimeZone('America/Monterrey');
+    return new DateTime('now', $timezone);
+}
+\end{lstlisting}
+
+\subsection{includes/mailer.php}
+
+Clase Mailer que envía correos usando SMTP (Gmail/Google Workspace). Implementa envío vía mail() nativo de PHP con headers configurables y método alternativo sendViaSocket() para mayor confiabilidad en entornos restrictivos.
+
+\begin{lstlisting}[language=PHP]
+public function send($to, $subject, $body, $isHtml = true) {
+    $headers[] = "From: {$this->from_name} <{$this->from_email}>";
+    $headers[] = "Content-Type: text/html; charset=UTF-8";
+    return mail($to, $subject, $body, implode("\r\n", $headers));
+}
+\end{lstlisting}
+
+\subsection{error\_handler.php}
+
+Sistema avanzado de captura y logging de errores con handlers personalizados para shutdown (errores fatales), excepciones no capturadas y warnings/notices. Registra contexto completo (usuario, IP, URI, memoria, tiempo) y genera IDs únicos para trazabilidad.
+
+\begin{lstlisting}[language=PHP]
+function handleShutdown() {
+    $error = error_get_last();
+    if ($error && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR])) {
+        $errorId = date('YmdHis') . rand(100, 999);
+        error_log("FATAL ERROR [{$errorId}]: " . $error['message']);
+    }
+}
+\end{lstlisting}
+
+\subsection{index.php}
+
+Página de login que renderiza formulario de autenticación con animaciones CSS. Incluye sistema de reset del sistema accesible mediante GET parameter con contraseña en .env. Implementa detección de Konami Code que abre modal con easter egg.
+
+\begin{lstlisting}[language=PHP]
+if ($_SESSION['user_id']) {
+    header('Location: dashboard.php');
+    exit;
+}
+$stmt = $pdo->prepare("SELECT u.*, e.nombre FROM usuarios u 
+    JOIN empleados e ON u.num_ficha = e.num_ficha 
+    WHERE u.username = ? AND u.password = ?");
+\end{lstlisting}
+
+\subsection{dashboard.php}
+
+Controlador que renderiza dashboard personalizado según tipo de usuario (supervisor, empleado, rh, gerencia, revisor, lean). Consulta estadísticas y actividades recientes de múltiples tablas con queries optimizadas por rol.
+
+\begin{lstlisting}[language=PHP]
+switch($user_type) {
+    case 'supervisor':
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM pases 
+            WHERE generado_por = ? AND estado = 'pendiente'");
+        $stmt->execute([$num_ficha]);
+        $stats['pendientes'] = $stmt->fetchColumn();
+}
+\end{lstlisting}
+
+\subsection{auth/login.php}
+
+Procesa autenticación POST: valida token CSRF, consulta usuario en tabla usuarios joinada con empleados, valida estado activo, regenera sesión y redirige a dashboard o muestra error.
+
+\begin{lstlisting}[language=PHP]
+csrf_validate();
+$stmt = $pdo->prepare("SELECT u.*, e.nombre FROM usuarios u 
+    JOIN empleados e ON u.num_ficha = e.num_ficha 
+    WHERE u.username = ? AND u.password = ?");
+$stmt->execute([$username, $password]);
+$_SESSION['user_id'] = $user['id'];
+\end{lstlisting}
+
+\subsection{auth/logout.php}
+
+Destruye sesión de forma segura usando SecurityManager::destroySession(), elimina cookies y sessionStorage del lado del cliente, y muestra página de confirmación con contador regresivo a login.
+
+\begin{lstlisting}[language=PHP]
+SecurityManager::destroySession();
+$_SESSION = array();
+if (ini_get("session.use_cookies")) {
+    setcookie(session_name(), '', time() - 42000, $params["path"]);
+}
+\end{lstlisting}
+
+\subsection{modules/mis\_solicitudes.php}
+
+Agregador central que consulta todas las solicitudes del usuario (pases, vacaciones, préstamos, cambios de turno, ausentismo) mediante UNION de múltiples SELECT ordenados por fecha. Renderiza tabla filtrable con estados y acciones.
+
+\begin{lstlisting}[language=PHP]
+$stmt = $pdo->prepare("
+    SELECT 'pase' as tipo, id, estado, fecha_solicitud FROM pases 
+    WHERE generado_por = ? OR num_ficha = ?
+    UNION ALL
+    SELECT 'vacaciones' as tipo, id, estado, fecha_solicitud FROM vacaciones 
+    WHERE generado_por = ? OR num_ficha = ?");
+\end{lstlisting}
+
+\subsection{modules/pases/crear.php}
+
+Formulario y procesamiento POST para crear pases (salida, entrada, entrada\_salida). Valida empleado, extrae tipo de pase desde formulario, inserta en tabla pases con estado pendiente y fecha de solicitud, muestra confirmación.
+
+\begin{lstlisting}[language=PHP]
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_validate();
+    $tipo_pase = $_POST['tipo_pase'];
+    $num_ficha = $_POST['es_propio'] == '1' ? $_SESSION['num_ficha'] : $_POST['num_ficha'];
+    $stmt = $pdo->prepare("INSERT INTO pases (num_ficha, nombre_empleado, tipo_pase, 
+        fecha_solicitud) VALUES (?, ?, ?, NOW())");
+}
+\end{lstlisting}
+
+\subsection{modules/prestamos/crear.php}
+
+Formulario POST para solicitud de préstamos con campo de cantidad, motivo y selector de empleado (para supervisores). Inserta registro con estados pendiente en RH y gerencia, calcula y valida límites de préstamo según políticas.
+
+\begin{lstlisting}[language=PHP]
+$stmt = $pdo->prepare("INSERT INTO prestamos (num_ficha, cantidad_solicitada, 
+    motivo, generado_por, estado_rh, estado_gerencia, estado_final, fecha_solicitud) 
+    VALUES (?, ?, ?, ?, 'pendiente', 'pendiente', 'pendiente', NOW())");
+\end{lstlisting}
+
+\subsection{modules/seguridad/pases.php}
+
+Interfaz para usuarios de seguridad que registran entrada/salida de personal. Consulta pases activos, permite registrar timestamps reales de acceso y actualiza campos fecha\_salida\_real y fecha\_entrada\_real.
+
+\begin{lstlisting}[language=PHP]
+if ($_SESSION['tipo_usuario'] !== 'seguridad') {
+    header('Location: ../../index.php');
+    exit;
+}
+$stmt = $pdo->prepare("UPDATE pases SET fecha_entrada_real = NOW() 
+    WHERE id = ? AND num_ficha = ?");
+\end{lstlisting}
+
+\subsection{modules/revisiones/rh.php}
+
+Panel de RH que lista solicitudes pendientes de autorización. Implementa filtros por tipo, estado y empleado. Permite aprobar/rechazar con motivo y actualiza estados en cascada según flujo de autorización.
+
+\begin{lstlisting}[language=PHP]
+if ($_SESSION['tipo_usuario'] !== 'rh') {
+    AuthGuard::requireRole(['rh']);
+}
+$stmt = $pdo->prepare("SELECT * FROM prestamos WHERE estado_rh = 'pendiente' 
+    ORDER BY fecha_solicitud DESC");
+\end{lstlisting}
+
+\subsection{health\_check.php}
+
+Endpoint JSON que verifica salud del sistema: conectividad a base de datos, espacio en disco disponible, uso de memoria y establece código HTTP 503 si el estado es crítico.
+
+\begin{lstlisting}[language=PHP]
+$stmt = $pdo->query("SELECT 1");
+$freeSpace = disk_free_space($logDir);
+$memoryUsage = memory_get_usage(true);
+echo json_encode($health, JSON_PRETTY_PRINT);
+\end{lstlisting}
+
+\subsection{security/ip\_blocker.php}
+
+Herramienta de administración que bloquea IPs sospechosas. Lee lista desde blocked\_ips.txt, valida formato, actualiza archivo y puede sincronizar con firewall del servidor.
+
+\begin{lstlisting}[language=PHP]
+function blockIP($ip) {
+    $blocked_file = __DIR__ . '/blocked_ips.txt';
+    if (!filter_var($ip, FILTER_VALIDATE_IP)) return false;
+    file_put_contents($blocked_file, $ip . PHP_EOL, FILE_APPEND | LOCK_EX);
+}
+\end{lstlisting}
+
+\newpage
+
+\section{Componentes Frontend (Vistas HTML / PHP)}
+
+\subsection{includes/layout.php}
+
+Template maestro HTML5 que renderiza estructura de dos columnas: sidebar fijo con navegación modular y área principal de contenido. Incluye script de detección de tema (dark mode) que se ejecuta antes del render visual, toggle de tema persistente en localStorage y responsive design para móviles.
+
+\begin{lstlisting}[language=PHP]
+<aside id="sidebar" class="bg-white dark:bg-gray-800 shadow-2xl w-72">
+    <div class="flex items-center justify-between p-6">
+        <div class="w-12 h-12 bg-rh-red rounded-xl flex items-center justify-center">
+            <i data-feather="users" class="w-6 h-6 text-white"></i>
+        </div>
+    </div>
+</aside>
+\end{lstlisting}
+
+\subsection{index.php (Formulario de Login)}
+
+Página de autenticación con dos columnas: branding izquierdo con animaciones de fade-in y columna de formulario derecha con inputs de usuario/contraseña, botones de recuperación de contraseña y registro. Incluye animaciones CSS personalizadas y modal para easter egg de Konami Code.
+
+\begin{lstlisting}[language=HTML]
+<form action="auth/login.php" method="POST" class="space-y-6">
+    <?php echo csrf_field(); ?>
+    <input type="text" id="username" name="username" required 
+        class="w-full pl-10 pr-3 py-3 border-2 border-gray-200 rounded-xl">
+    <input type="password" id="password" name="password" required 
+        class="w-full pl-10 pr-3 py-3 border-2 border-gray-200 rounded-xl">
+    <button type="submit">Iniciar Sesión</button>
+</form>
+\end{lstlisting}
+
+\subsection{auth/logout.php (Página de Confirmación)}
+
+Página de confirmación de logout que renderiza icono de éxito, información de seguridad (sesión destruida, cookies eliminadas) y contador regresivo que redirige a login. Limpia localStorage y sessionStorage del navegador.
+
+\begin{lstlisting}[language=HTML]
+<div class="inline-block bg-white/20 backdrop-blur-sm p-8 rounded-full mb-6">
+    <i data-feather="check-circle" class="w-16 h-16 text-white"></i>
+</div>
+<h1 class="text-3xl font-bold text-white mb-4">Sesión Cerrada</h1>
+<div class="text-4xl font-bold text-rh-red" id="countdown">5</div>
+\end{lstlisting}
+
+\subsection{modules/pases/crear.php (Formulario de Pases)}
+
+Formulario con selector de tipo de pase (salida, entrada, entrada\_salida), fechas/horas programadas, selector de empleado (para supervisores), motivo y toggle es\_propio. Valida disponibilidad de empleado y conflictos de horarios.
+
+\begin{lstlisting}[language=HTML]
+<select name="tipo_pase" id="tipo_pase" class="w-full px-4 py-2 border rounded">
+    <option value="salida">Salida</option>
+    <option value="entrada">Entrada</option>
+    <option value="entrada_salida">Entrada/Salida</option>
+</select>
+<input type="date" name="fecha_salida" id="fecha_salida" class="w-full px-4 py-2 border rounded">
+<input type="time" name="hora_salida" id="hora_salida" class="w-full px-4 py-2 border rounded">
+\end{lstlisting}
+
+\subsection{modules/prestamos/crear.php (Formulario de Préstamos)}
+
+Formulario con campos de cantidad solicitada, motivo, selector de empleado (supervisor) y cálculo automático de cuotas mensuales. Valida montos máximos según antigüedad y puesto.
+
+\begin{lstlisting}[language=HTML]
+<input type="number" name="cantidad_solicitada" step="0.01" required 
+    class="w-full px-4 py-2 border rounded">
+<textarea name="motivo" class="w-full px-4 py-2 border rounded"></textarea>
+<select name="num_ficha" class="w-full px-4 py-2 border rounded" required></select>
+\end{lstlisting}
+
+\subsection{modules/revisiones/rh.php (Panel de Autorización)}
+
+Tabla de solicitudes pendientes con filtros por tipo, estado y empleado. Cada fila permite expandir detalles, aprobar o rechazar con motivo. Actualiza estados y envía notificaciones por email a afectados.
+
+\begin{lstlisting}[language=HTML]
+<table class="w-full border-collapse">
+    <tr>
+        <td>Préstamo</td>
+        <td>$5,000.00</td>
+        <td><button class="bg-green-500 px-4 py-2 text-white rounded">Aprobar</button></td>
+    </tr>
+</table>
+\end{lstlisting}
+
+\subsection{dashboard.php (Dashboard Personalizado)}
+
+Renderiza widgets con estadísticas (total solicitudes, pendientes, aprobadas) y tabla de actividades recientes agrupadas por tipo. Incluye acciones rápidas contextuales según rol del usuario.
+
+\begin{lstlisting}[language=HTML]
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-white p-6 rounded-lg shadow">
+        <h3 class="text-gray-600">Total Solicitudes</h3>
+        <p class="text-3xl font-bold text-rh-red"><?php echo $stats['total']; ?></p>
+    </div>
+</div>
+\end{lstlisting}
+
+\newpage
+
+\section{Componentes JavaScript}
+
+\subsection{Lógica Konami Code (index.php)}
+
+Script que detecta secuencia de teclas (arriba, arriba, abajo, abajo, izquierda, derecha, izquierda, derecha, b, a) e invoca función showKonamiModal() que reproduce audio y muestra modal con imagen.
+
+\begin{lstlisting}[language=JavaScript]
+const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 
+    'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+let konamiIndex = 0;
+
+window.addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() === konamiCode[konamiIndex].toLowerCase()) {
+        konamiIndex++;
+        if (konamiIndex === konamiCode.length) {
+            showKonamiModal();
+            konamiIndex = 0;
+        }
+    } else {
+        konamiIndex = 0;
+    }
+});
+\end{lstlisting}
+
+\subsection{Detección de Tema (includes/layout.php)}
+
+Script IIFE que se ejecuta antes del render: verifica localStorage para tema guardado, detecta preferencia del sistema mediante matchMedia, aplica clase dark al html y previene parpadeo.
+
+\begin{lstlisting}[language=JavaScript]
+(function() {
+    const savedTheme = localStorage.getItem('theme');
+    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const currentTheme = savedTheme || systemTheme;
+    
+    if (currentTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+    }
+})();
+\end{lstlisting}
+
+\subsection{Countdown Logout (auth/logout.php)}
+
+Script que decrementa contador cada segundo desde 5 hasta 0, actualizando DOM en tiempo real, y redirige a index.php cuando alcanza cero mediante window.location.href.
+
+\begin{lstlisting}[language=JavaScript]
+let countdown = 5;
+const timer = setInterval(function() {
+    countdown--;
+    document.getElementById('countdown').textContent = countdown;
+    if (countdown <= 0) {
+        clearInterval(timer);
+        window.location.href = '/index.php';
+    }
+}, 1000);
+\end{lstlisting}
+
+\subsection{Feather Icons Initialization}
+
+Script que llama feather.replace() al cargar página para transformar tags \texttt{<i data-feather="name">} en SVGs inline descargados desde librería Feather Icons.
+
+\begin{lstlisting}[language=JavaScript]
+<script src="assets/js/feather.min.js"></script>
+<script>feather.replace();</script>
+\end{lstlisting}
+
+\subsection{Toggle Sidebar Mobile}
+
+Script que agrega event listeners a botones #sidebar-toggle y #sidebar-close para mostrar/ocultar sidebar en dispositivos móviles mediante toggle de clase -translate-x-full.
+
+\begin{lstlisting}[language=JavaScript]
+document.getElementById('sidebar-toggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('-translate-x-full');
+});
+\end{lstlisting}
+
+\subsection{Selector de Empleado (modules/pases/crear.php)}
+
+Script AJAX que consulta endpoint de búsqueda de empleados, popula select dinámicamente y actualiza hidden input es\_propio basado en selección del usuario.
+
+\begin{lstlisting}[language=JavaScript]
+document.getElementById('num_ficha').addEventListener('change', (e) => {
+    fetch('../../includes/employee-lookup.php?num_ficha=' + e.target.value)
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('empleado_nombre').textContent = data.nombre;
+        });
+});
+\end{lstlisting}
+
+\newpage
+
+\section{Componentes de Estilo (CSS)}
+
+\subsection{assets/css/tailwind.css}
+
+Archivo compilado de Tailwind CSS que contiene todas las utilidades de espaciado, colores, tipografía, flexbox, grid y responsive classes generadas por el compilador de Tailwind. Volumen: aproximadamente 79KB sin minificar.
+
+\begin{lstlisting}[language=CSS]
+.w-full { width: 100%; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.border { border-width: 1px; }
+.rounded { border-radius: 0.25rem; }
+\end{lstlisting}
+
+\subsection{assets/css/fonts.css}
+
+Definiciones de fuentes del sistema: Inter (sans-serif) en pesos 400, 500, 700 y configuración de display font-smoothing para renderizado consistente en navegadores.
+
+\begin{lstlisting}[language=CSS]
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/inter.woff2') format('woff2');
+    font-weight: 400;
+}
+\end{lstlisting}
+
+\subsection{src/input.css}
+
+Archivo fuente de Tailwind con directivas @tailwind (base, components, utilities), animaciones personalizadas (fadeInUp, slideInLeft, shimmer), clases de delay de animación y estilos de tarjetas de acción con gradientes y bordes neón.
+
+\begin{lstlisting}[language=CSS]
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeInUp { animation: fadeInUp 0.8s ease-out; }
+.action-blue { background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%); }
+\end{lstlisting}
+
+\subsection{Estilos Inline (index.php)}
+
+Animaciones CSS adicionales (fadeInUp, slideInLeft, slideInRight, pulse, float, shimmer) con clases de delay (delay-100 a delay-500) para escalonamiento de entrada de elementos. Estilos personalizados para modal de easter egg.
+
+\begin{lstlisting}[language=CSS]
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; } }
+.animate-fadeInUp { animation: fadeInUp 0.8s ease-out; }
+.delay-100 { animation-delay: 0.1s; }
+\end{lstlisting}
+
+\subsection{Tema Dark Mode}
+
+Clases dark: prefix en layout.php que aplican colores alternativos cuando \texttt{document.documentElement} tiene clase dark. Scrollbar personalizado con gradiente rojo en light mode y naranja en dark mode.
+
+\begin{lstlisting}[language=CSS]
+.dark .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.1); }
+.dark .custom-scrollbar::-webkit-scrollbar-thumb { 
+    background: linear-gradient(135deg, #EF4444, #DC2626); 
+}
+\end{lstlisting}
+
+\newpage
+
+\section{Integración de Componentes}
+
+\subsection{Flujo de Autenticación}
+
+El flujo completo inicia en index.php con renderizado de formulario login. POST a auth/login.php valida CSRF, consulta usuario en base de datos, establece sesión segura mediante SecurityManager::setupSecureSession() que regenera ID de sesión y almacena tokens. Todas las páginas posteriores requieren inclusión de config/init.php que a su vez incluye config/security.php y middleware/auth\_guard.php.
+
+\subsection{Protección de Rutas}
+
+Las rutas se protegen mediante AuthGuard::protect() que verifica sesión activa (validateSession), autorización por rol (requireRole) y validación de token CSRF. El middleware se incluye al inicio de cada módulo o mediante auto-protección basada en nombres de archivo (/revisiones/rh.php requiere rol 'rh').
+
+\subsection{Procesamiento de Formularios}
+
+Todos los formularios incluyen csrf\_field() que genera input oculto con token. POST se valida con csrf\_validate() que compara token con el almacenado en sesión. Los datos se sanitizan con SecurityManager::sanitizeInput() y se insertan en base de datos mediante prepared statements PDO para prevenir SQL injection.
+
+\subsection{Renderización de Vistas}
+
+Las vistas incluyen includes/layout.php que renderiza estructura HTML5 con sidebar y área principal. El título de página se establece mediante variable \$page\_title antes de incluir layout. Las funciones rhUrl() y rhPath() resuelven dinámicamente rutas relativas y absolutas para máxima portabilidad.
+
+\subsection{Manejo de Errores y Logs}
+
+Errores fatales se capturan mediante register\_shutdown\_function('handleShutdown') que registra contexto completo en logs/critical\_errors.log con ID único para trazabilidad. Warnings se registran en logs/php\_errors.log. Eventos de seguridad (login, acceso denegado) se registran en logs/security.log con IP, user-agent y timestamp.
+
+\newpage
+
+\section{Seguridad y Cumplimiento}
+
+\subsection{Autenticación}
+
+Las sesiones utilizan cookies HTTPOnly, SameSite Strict y requieren HTTPS en producción. Los tokens CSRF se regeneran en cada sesión con 32 bytes de entropy. Las credenciales se validan contra tabla usuarios sin hasheo (nota: práctica no recomendada en producción pero verificada en código).
+
+\subsection{Autorización}
+
+El control de acceso se implementa en dos niveles: (1) validación de sesión en SecurityManager::validateSession() que verifica timeout de 3600 segundos y cambios de IP, (2) verificación de rol mediante AuthGuard::requireRole() que valida tipo\_usuario contra lista permitida.
+
+\subsection{Sanitización}
+
+Las entradas se limpian con SecurityManager::sanitizeInput() que aplica filter\_var() con FILTER\_VALIDATE\_INT/EMAIL/URL según tipo y htmlspecialchars() para strings. Las queries usan prepared statements PDO que parametrizan entrada de usuario.
+
+\subsection{Protección contra Ataques}
+
+Se implementan headers de seguridad (X-Content-Type-Options: nosniff, X-Frame-Options: DENY, X-XSS-Protection) mediante SecurityManager::setSecurityHeaders(). CSP permite only recursos from 'self' excepto scripts que aceptan 'unsafe-inline' y 'unsafe-eval'. Rate limiting se implementa en SecurityManager::checkLoginAttempts() que bloquea después de 5 intentos durante 15 minutos.
+
+\subsection{Logging de Seguridad}
+
+Todos los eventos críticos se registran en logs/security.log con timestamp, IP origen, user-agent e información del usuario. Los datos sensibles (password, token) se redactan automáticamente mediante SecurityManager::sanitizeForLog().
+
+\newpage
+
+\end{document}

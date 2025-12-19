@@ -1,0 +1,15 @@
+{
+  "name": "rh-digital",
+  "version": "1.0.0",
+  "description": "Sistema RH Digital - HR Management System",
+  "scripts": {
+    "build": "tailwindcss -i ./src/input.css -o ./assets/css/tailwind.css --watch",
+    "build-prod": "tailwindcss -i ./src/input.css -o ./assets/css/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0"
+  },
+  "dependencies": {
+    "feather-icons": "^4.29.1"
+  }
+}

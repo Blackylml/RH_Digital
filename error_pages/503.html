@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Servicio No Disponible - Sistema RH</title>
+    <link rel="stylesheet" href="../assets/css/tailwind.css">
+    <meta http-equiv="refresh" content="30">
+</head>
+<body class="bg-gray-50 flex items-center justify-center min-h-screen">
+    <div class="max-w-md mx-auto text-center bg-white p-8 rounded-2xl shadow-lg">
+        <div class="w-20 h-20 mx-auto mb-6 bg-yellow-100 rounded-full flex items-center justify-center">
+            <svg class="w-10 h-10 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900 mb-4">Servicio Temporalmente No Disponible</h1>
+        <p class="text-gray-600 mb-6">Estamos experimentando problemas técnicos. La página se actualizará automáticamente.</p>
+        <div class="bg-blue-50 p-4 rounded-lg mb-6">
+            <p class="text-sm text-blue-800">La página se recargará automáticamente en 30 segundos</p>
+        </div>
+        <div class="space-y-3">
+            <button onclick="window.location.reload()" class="block w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors">
+                Reintentar Ahora
+            </button>
+            <a href="/" class="block w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-3 px-4 rounded-lg transition-colors">
+                Volver al Inicio
+            </a>
+        </div>
+    </div>
+</body>
+</html>

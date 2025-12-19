@@ -1,0 +1,147 @@
+RESUMEN DE MODIFICACIONES REALIZADAS EN EL SISTEMA RH
+=========================================================
+
+FECHA: 28 de Enero 2025
+
+1. MÓDULO DE PASES - PERSONAL DE SEGURIDAD
+   Archivo: modules/seguridad/pases.php
+   Ubicación: líneas 138-146
+   
+   ANTES:
+   ```php
+   <?php if ($pase['fecha_salida_programada'] || $pase['fecha_entrada_programada']): ?>
+   <div>
+       <p class="font-semibold text-gray-600 dark:text-gray-300 mb-2">Horarios Programados:</p>
+   ```
+   
+   DESPUÉS:
+   ```php
+   <!-- Motivo del pase -->
+   <?php if (!empty($pase['motivo'])): ?>
+   <div>
+       <p class="font-semibold text-gray-600 dark:text-gray-300 mb-2">Motivo del Pase:</p>
+       <div class="bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 p-3 rounded-lg">
+           <p class="text-gray-800 dark:text-white text-sm"><?php echo htmlspecialchars($pase['motivo']); ?></p>
+       </div>
+   </div>
+   <?php endif; ?>
+
+   <?php if ($pase['fecha_salida_programada'] || $pase['fecha_entrada_programada']): ?>
+   <div>
+       <p class="font-semibold text-gray-600 dark:text-gray-300 mb-2">Horarios Programados:</p>
+   ```
+
+2. MÓDULO DE CAMBIOS DE TURNO - RH
+   Archivo: modules/revisiones/rh.php
+   Ubicación: líneas 793-796
+   
+   ANTES:
+   ```php
+   <dt class="col-span-1 text-gray-500 dark:text-gray-400">Turno Nuevo</dt>
+   <dd class="col-span-2 font-semibold text-gray-800 dark:text-white"><?php echo htmlspecialchars($s['turno_nuevo']); ?></dd>
+   </dl>
+   ```
+   
+   DESPUÉS:
+   ```php
+   <dt class="col-span-1 text-gray-500 dark:text-gray-400">Turno Nuevo</dt>
+   <dd class="col-span-2 font-semibold text-gray-800 dark:text-white"><?php echo htmlspecialchars($s['turno_nuevo']); ?></dd>
+   <?php if (!empty($s['comentarios'])): ?>
+       <dt class="col-span-1 text-gray-500 dark:text-gray-400">Motivo</dt>
+       <dd class="col-span-2 text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 p-2 rounded-lg text-sm"><?php echo htmlspecialchars($s['comentarios']); ?></dd>
+   <?php endif; ?>
+   </dl>
+   ```
+
+3. MÓDULO DE TIEMPO EXTRA - INTERFAZ
+   Archivo: modules/tiempo_extra/crear.php
+   Ubicación: líneas 205-212
+   
+   ANTES:
+   ```php
+   <button type="button" onclick="window.history.back()" class="flex-1 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold py-3 px-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 shadow-md hover:shadow-lg hover:border-rh-red hover:text-rh-red transform hover:-translate-y-1 transition-all">
+       <i data-feather="arrow-left" class="w-5 h-5 mr-2"></i>Cancelar
+   </button>
+   <button type="submit" class="flex-1 bg-gradient-to-r from-rh-red to-rh-red-dark text-white font-semibold py-3 px-6 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all">
+       <i data-feather="send" class="w-5 h-5 mr-2"></i>Enviar Solicitud
+   </button>
+   ```
+   
+   DESPUÉS:
+   ```php
+   <button type="button" onclick="window.history.back()" class="flex-1 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold py-3 px-6 rounded-xl border-2 border-gray-200 dark:border-gray-600 shadow-md hover:shadow-lg hover:border-rh-red hover:text-rh-red transform hover:-translate-y-1 transition-all flex items-center justify-center">
+       <i data-feather="arrow-left" class="w-5 h-5 mr-2"></i>
+       <span>Cancelar</span>
+   </button>
+   <button type="submit" class="flex-1 bg-gradient-to-r from-rh-red to-rh-red-dark text-white font-semibold py-3 px-6 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all flex items-center justify-center">
+       <i data-feather="send" class="w-5 h-5 mr-2"></i>
+       <span>Enviar Solicitud</span>
+   </button>
+   ```
+
+4. MÓDULO LEAN - NUEVO ARCHIVO COMPLETO
+   Archivo: modules/revisiones/lean.php (ARCHIVO COMPLETAMENTE NUEVO - 355 líneas)
+   
+   CARACTERÍSTICAS PRINCIPALES:
+   - Autenticación para usuarios tipo 'lean'
+   - Manejo de cambios de categoría con estados aprobar/rechazar
+   - Interfaz completa con filtros, modal de rechazo, y visualización de datos
+   - Corrección posterior en líneas 227-236 para usar campos correctos de BD
+   
+   CORRECCIÓN APLICADA (líneas 227-236):
+   ANTES:
+   ```php
+   <dt class="col-span-1 text-gray-500 dark:text-gray-400">Fecha Efectiva</dt>
+   <dd class="col-span-2 font-semibold text-gray-800 dark:text-white"><?php echo date('d/m/Y', strtotime($s['fecha_cambio'])); ?></dd>
+   ...
+   <?php if (!empty($s['comentarios'])): ?>
+       <dt class="col-span-1 text-gray-500 dark:text-gray-400">Justificación</dt>
+       <dd class="col-span-2 text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 p-2 rounded-lg text-sm"><?php echo htmlspecialchars($s['comentarios']); ?></dd>
+   <?php endif; ?>
+   ```
+   
+   DESPUÉS:
+   ```php
+   <dt class="col-span-1 text-gray-500 dark:text-gray-400">Categoría Actual</dt>
+   <dd class="col-span-2 font-semibold text-gray-800 dark:text-white"><?php echo htmlspecialchars($s['categoria_actual']); ?></dd>
+   <dt class="col-span-1 text-gray-500 dark:text-gray-400">Categoría Nueva</dt>
+   <dd class="col-span-2 font-semibold text-gray-800 dark:text-white"><?php echo htmlspecialchars($s['categoria_nueva']); ?></dd>
+   <?php if (!empty($s['motivo_cambio'])): ?>
+       <dt class="col-span-1 text-gray-500 dark:text-gray-400">Justificación</dt>
+       <dd class="col-span-2 text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 p-2 rounded-lg text-sm"><?php echo htmlspecialchars($s['motivo_cambio']); ?></dd>
+   <?php endif; ?>
+   ```
+
+5. ANÁLISIS DE FLUJOS DE TRABAJO DOCUMENTADOS:
+   - Pases de entrada/salida: Supervisores crean → Personal de Seguridad ejecuta
+   - Cambios de categoría: Supervisores crean → LEAN aprueba → RH revisa
+   - Préstamos: Empleados/Supervisores crean → RH aprueba → Gerencia aprueba
+   - Cambios de turno: Personal autorizado crea → RH aprueba
+
+=========================================================
+
+RESUMEN DE CAMBIOS POR ARCHIVO:
+
+ARCHIVOS NUEVOS CREADOS:
+- modules/revisiones/lean.php (355 líneas completas)
+
+ARCHIVOS MODIFICADOS:
+- modules/seguridad/pases.php (8 líneas agregadas)
+- modules/revisiones/rh.php (4 líneas agregadas)
+- modules/tiempo_extra/crear.php (4 líneas modificadas)
+
+CORRECCIONES TÉCNICAS REALIZADAS:
+- Campo 'fecha_cambio' inexistente → eliminado
+- Campo 'comentarios' → cambiado a 'motivo_cambio' 
+- Alineación de botones CSS corregida
+- Referencias de campos ajustadas a estructura real de BD
+
+FUNCIONALIDADES AGREGADAS:
+- Visualización de motivos en pases de seguridad
+- Visualización de motivos en cambios de turno de RH
+- Sistema completo de revisiones LEAN
+- Mejor UX en botones de tiempo extra
+
+=========================================================
+Notas: Todas las modificaciones mantienen la consistencia visual y funcional del sistema existente.
+Fecha de modificaciones: 28 de Enero 2025

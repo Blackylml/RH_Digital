@@ -1,0 +1,17 @@
+Ausencia de Tokens Anti-CSRF (3)
+CSP: Failure to Define Directive with No Fallback (11)
+CSP: script-src unsafe-eval (11)
+CSP: script-src unsafe-inline (11)
+CSP: style-src unsafe-inline (11)
+Cabecera Content Security Policy (CSP) no configurada
+Múltiples entradas de cabeceras X-Frame-Options (3)
+Cookie Sin Flag HttpOnly (2)
+Cookie Sin Flag de Seguridad (2)
+Cookie sin el atributo SameSite (2)
+El servidor divulga información mediante un campo(s) de encabezado de respuesta HTTP ''''X-Powered-By'''' (4)
+Strict-Transport-Security Header No Establecido (2)
+Strict-Transport-Security Múltiples Cabeceras (No cumple con las especificaciones) (3)
+Aplicación Web Moderna (3)
+Divulgación de información - Comentarios sospechosos
+Petición de Autenticación Identificada
+Respuesta de Gestión de Sesión Identificada (5)

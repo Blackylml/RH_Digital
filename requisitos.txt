@@ -1,0 +1,74 @@
+los pases de entrada y salida los emite el supervisor, le llegan directamente a seguridad
+
+solicitudes de vacaciones las genera supervisor le llegan a rh y los aprueba
+
+
+cambios de turno los genera supervisor les llega a recursos
+
+prestamos los genera el personal,supervisor, le llegan a rh para aprobacion, después le llegan a gerencia para aprobación y de vuelta a rh para ver el estatus
+
+solicitud de bajas la genera el supervisor, le llega a gerencia para aprobación, luego a recursos como informe
+
+solicitud de altas mismo caso que en las bajas 
+
+para tiempo extra, el supervisor genera, le llega a gerencia para aprobación y a rh para revision
+
+cambios de categoría,genera supervisor,  le llega a lean para aprobación y luego a rh para revision
+
+permiso de ausentismo, le llega a recursos para revision, puede aceptar o rechazar, con o sin goce de sueldo
+
+tiempo por tiempo el supervisor genera solicitud, la recibe recursos para aprobación o rechazo 
+
+
+el flujo de aprobación debe ser en cascada, si por ejemplo los prestamos los rechaza rh, al resto de flujo le llegara la solicitud ya rechazada con motivo de rechazo por rh 
+
+los campos para cada solicitud son 
+
+pases de entrada: numero de ficha de empleado 
+nombre de empleado (se rellena en automatico con la ficha)
+puesto (se rellena en automatico con la ficha)
+tipo de pase (entrada, salida, entrada salida) en los pases, si es de salida únicamente pedirá fecha y hora de salida y el motivo, pase de entrada fecha y hora de entrada, y pase entrada y salida, pedirá la fecha y hora en que saldrá de la empresa, y la fecha y hora en la que regresara a la empresa
+motivo, el usuario vera solamente los pases que el genero , si se deja el combo de datos vacio es que el pase sera propio, pon un radiobutton para propio o de alguien mas
+
+para todos los pases, el rol seguridad vera una pantalla con todos los pases activos o pendientes, el dará click a un botón dependiendo del tipo de pase, si es de salida que diga marcar salida, al dar click en ese botón, debe registrar la hora de salida real, no uses la hora del servidor de bd, usa la hora de Coahuila mexico con php, si es pase de entrada, registrar entrada y registrara la hora de entrada real, para el pase de salida y entrada, primero marcara la hora de salida real, el botón cambiara a marcar hora de entrada real, haz este apartado fácil y visual porque los guardias son personas mayores que no tienen mucho conocimiento de la tecnología, quiero un botón grande por solicitud que diga lo que te indique 
+
+
+vacaciones: combo de datos (numero de ficha, nombre y puesto)
+fecha de inicio de vacaciones
+fecha de culminación de vacaciones, el cual es la fecha en la que estarán ya trabajando de vuelta 
+comentarios 
+
+
+cambio de turno: combo de datos
+turno actual
+turno nuevo
+fecha de cambio
+comentarios
+
+Prestamos: combo de datos
+cantidad solicitada
+motivo
+
+bajas: combo de datos de la persona que se intenciona dar de baja 
+motivo de la baja
+fecha efectiva
+evidencia opcional
+
+
+altas: combo de datos del usuario actual (input bloqueado)
+puesto requerido
+características y aptitudes
+cantidad de personas
+
+
+tiempo extra: dia de inicio
+partidas con el combo de datos de la person que hara tiempo extra, orden de trabajo, estación y horas
+archivo de excel (opcional)
+
+cambios de categoría: combo de datos, categoría actual, categoría nueva, motivo del cambio
+
+permisos de ausentismo: combo de datos, que dia o días se ausentara, motivo y evidencia obligatoria, imagen, pdf, etc
+
+tiempo por tiempo: combo de datos, estación, orden de trabajo, eso es por partidas, pueden generar una solicitud por x cantidad de personal, la revision debe ser por partida, pueden rechazar una y aprobar el resto etc, evidencia opcional
+
+quiero un sistema responsivo, completamente funcional sin usar "función en desarrollo", quiero que uses tailwind para hacer un diseño muy formal, llamativo y minimalista en base al color rojo y blanco, lo quiero en php y MySQL. para el registro, quiero que te pida el numero de ficha y te rellene nombre y puesto, te pida un nombre de usuario y te de sugerencias de nombre de usuario en base a su nombre completo, contraseña, confirmar contraseña y correo electrónico, la contraseña quiero que la guardes normal, no la quiero hasheada, porque siempre olvidan las contraseñas, entonces, que no se hasheen, la tabla de usuarios debe tener el campo id, num_ficha, username, password (NO HASHEADO), tipo_usuario (admin, empleado, supervisor(quien genera solicitudes),revisor(gerencia), rh, lean, seguridad), email, activo 1 o 0, fecha_registro, la tabla de empleados debe tener num_ficha, nombre, puesto, fecha_registro. tambien, unicamente el rol de rh tiene la posibilidad de agregar nuevos empleados manualmente, y de cambiar los roles de los usuarios.

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor de Sistema RH</title>
+    <link rel="stylesheet" href="assets/css/fonts.css">
+    <link rel="stylesheet" href="assets/css/tailwind.css">
+    <script src="assets/js/feather.min.js"></script>
+    <style>
+        .log-line { font-family: monospace; font-size: 12px; }
+        .status-ok { color: #10B981; }
+        .status-error { color: #EF4444; }
+        .status-warning { color: #F59E0B; }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+    <div class="container mx-auto p-6">
+        <h1 class="text-3xl font-bold mb-6">🔍 Monitor de Sistema RH</h1>
+        
+        <!-- Status Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-gray-800 rounded-lg p-4">
+                <h3 class="text-lg font-semibold mb-2">Estado General</h3>
+                <div id="system-status" class="text-2xl font-bold">⏳ Cargando...</div>
+                <div id="last-check" class="text-sm text-gray-400 mt-2"></div>
+            </div>
+            
+            <div class="bg-gray-800 rounded-lg p-4">
+                <h3 class="text-lg font-semibold mb-2">Base de Datos</h3>
+                <div id="db-status" class="text-2xl font-bold">⏳ Cargando...</div>
+                <div id="db-time" class="text-sm text-gray-400 mt-2"></div>
+            </div>
+            
+            <div class="bg-gray-800 rounded-lg p-4">
+                <h3 class="text-lg font-semibold mb-2">Memoria</h3>
+                <div id="memory-usage" class="text-2xl font-bold">⏳ Cargando...</div>
+                <div id="memory-details" class="text-sm text-gray-400 mt-2"></div>
+            </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <button onclick="runStressTest()" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded font-semibold">
+                🔥 Test de Estrés
+            </button>
+            <button onclick="openLogViewer('critical')" class="bg-orange-600 hover:bg-orange-700 px-4 py-2 rounded font-semibold">
+                🔴 Logs Críticos
+            </button>
+            <button onclick="openLogViewer('php')" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded font-semibold">
+                🔵 Logs PHP
+            </button>
+            <button onclick="refreshAll()" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded font-semibold">
+                🔄 Actualizar
+            </button>
+        </div>
+        
+        <!-- Logs Section -->
+        <div class="bg-gray-800 rounded-lg p-4">
+            <h3 class="text-lg font-semibold mb-4">📋 Logs Recientes</h3>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div>
+                    <h4 class="font-semibold text-red-400 mb-2">Errores PHP</h4>
+                    <div id="php-errors" class="bg-black rounded p-2 h-40 overflow-y-auto">
+                        <div class="log-line text-gray-400">Cargando...</div>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-blue-400 mb-2">Log de Aplicación</h4>
+                    <div id="app-logs" class="bg-black rounded p-2 h-40 overflow-y-auto">
+                        <div class="log-line text-gray-400">Cargando...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Real-time Activity -->
+        <div class="bg-gray-800 rounded-lg p-4 mt-6">
+            <h3 class="text-lg font-semibold mb-4">⚡ Actividad en Tiempo Real</h3>
+            <div id="realtime-log" class="bg-black rounded p-2 h-60 overflow-y-auto font-mono text-sm">
+                <div class="text-green-400">[Iniciando monitor...]</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let monitoring = true;
+        let logCount = 0;
+
+        function addRealtimeLog(message, type = 'info') {
+            const log = document.getElementById('realtime-log');
+            const time = new Date().toLocaleTimeString();
+            const colors = {
+                'info': 'text-gray-300',
+                'success': 'text-green-400', 
+                'warning': 'text-yellow-400',
+                'error': 'text-red-400'
+            };
+            
+            const div = document.createElement('div');
+            div.className = `log-line ${colors[type]}`;
+            div.innerHTML = `[${time}] ${message}`;
+            
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+            
+            // Limpiar logs antiguos
+            if (log.children.length > 100) {
+                log.removeChild(log.firstChild);
+            }
+        }
+
+        async function checkSystemHealth() {
+            try {
+                const response = await fetch('system_monitor.php?action=status');
+                const data = await response.json();
+                
+                // Update status cards
+                document.getElementById('system-status').innerHTML = 
+                    data.status === 'ok' ? '<span class="status-ok">✅ OK</span>' : '<span class="status-error">❌ ERROR</span>';
+                    
+                document.getElementById('last-check').textContent = `Última verificación: ${data.timestamp}`;
+                
+                document.getElementById('db-status').innerHTML = 
+                    data.checks.database === 'ok' ? '<span class="status-ok">✅ OK</span>' : '<span class="status-error">❌ ERROR</span>';
+                    
+                const memoryMB = Math.round(data.memory / 1024 / 1024);
+                document.getElementById('memory-usage').innerHTML = `${memoryMB} MB`;
+                document.getElementById('memory-details').textContent = `Pico: ${Math.round(data.peak_memory / 1024 / 1024)} MB`;
+                
+                if (data.status === 'ok') {
+                    addRealtimeLog('Sistema funcionando correctamente', 'success');
+                } else {
+                    addRealtimeLog(`ERROR detectado: ${data.db_error || 'Error desconocido'}`, 'error');
+                }
+                
+            } catch (error) {
+                addRealtimeLog(`Error al verificar sistema: ${error.message}`, 'error');
+            }
+        }
+
+        async function runStressTest() {
+            addRealtimeLog('Iniciando test de estrés...', 'warning');
+            
+            try {
+                const response = await fetch('monitor.php?action=stress');
+                const data = await response.json();
+                
+                Object.entries(data.tests).forEach(([test, result]) => {
+                    if (result.status === 'ok') {
+                        addRealtimeLog(`✅ ${test}: OK (${result.time ? Math.round(result.time * 1000) + 'ms' : ''})`, 'success');
+                    } else {
+                        addRealtimeLog(`❌ ${test}: FALLÓ - ${result.error}`, 'error');
+                    }
+                });
+                
+            } catch (error) {
+                addRealtimeLog(`Error en test de estrés: ${error.message}`, 'error');
+            }
+        }
+
+        async function loadLogs() {
+            try {
+                const response = await fetch('monitor.php?action=logs');
+                const data = await response.json();
+                
+                // PHP Errors
+                const phpErrors = document.getElementById('php-errors');
+                if (data.logs.php_errors && data.logs.php_errors.length > 0) {
+                    phpErrors.innerHTML = data.logs.php_errors
+                        .map(line => `<div class="log-line text-red-300">${line}</div>`).join('');
+                } else {
+                    phpErrors.innerHTML = '<div class="log-line text-gray-500">Sin errores recientes</div>';
+                }
+                
+                // App logs
+                const appLogs = document.getElementById('app-logs');
+                if (data.logs.application && data.logs.application.length > 0) {
+                    appLogs.innerHTML = data.logs.application
+                        .map(line => `<div class="log-line text-blue-300">${line}</div>`).join('');
+                } else {
+                    appLogs.innerHTML = '<div class="log-line text-gray-500">Sin logs de aplicación</div>';
+                }
+                
+            } catch (error) {
+                addRealtimeLog(`Error cargando logs: ${error.message}`, 'error');
+            }
+        }
+
+        function openLogViewer(type) {
+            window.open(`log_viewer.php?log=${type}&lines=50`, '_blank');
+            addRealtimeLog(`Abriendo logs ${type}...`, 'info');
+        }
+
+        function refreshAll() {
+            addRealtimeLog('Actualizando todos los datos...', 'info');
+            checkSystemHealth();
+            loadLogs();
+        }
+
+        // Auto-refresh every 10 seconds
+        setInterval(() => {
+            if (monitoring) {
+                checkSystemHealth();
+                loadLogs();
+            }
+        }, 10000);
+
+        // Initial load
+        refreshAll();
+        addRealtimeLog('Monitor iniciado - Actualizaciones cada 10 segundos', 'success');
+
+        // Initialize feather icons
+        feather.replace();
+    </script>
+</body>
+</html>

@@ -1,0 +1,499 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+\lstset{
+    language=PHP,
+    basicstyle=\fontsize{9}{11}\selectfont\ttfamily,
+    numbers=left,
+    numberstyle=\tiny,
+    stepnumber=1,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    tabsize=2,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10}
+}
+
+\lstnewenvironment{phpcode}
+{\lstset{
+    language=PHP,
+    basicstyle=\fontsize{8}{10}\selectfont\ttfamily,
+    numbers=left,
+    numberstyle=\tiny,
+    stepnumber=1,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    tabsize=2,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10}
+}}
+{}
+
+\lstnewenvironment{htmlcode}
+{\lstset{
+    language=HTML,
+    basicstyle=\fontsize{8}{10}\selectfont\ttfamily,
+    numbers=left,
+    numberstyle=\tiny,
+    stepnumber=1,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    tabsize=2,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10}
+}}
+{}
+
+\lstnewenvironment{javascriptcode}
+{\lstset{
+    language=JavaScript,
+    basicstyle=\fontsize{8}{10}\selectfont\ttfamily,
+    numbers=left,
+    numberstyle=\tiny,
+    stepnumber=1,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    tabsize=2,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10}
+}}
+{}
+
+\lstnewenvironment{csscode}
+{\lstset{
+    language=CSS,
+    basicstyle=\fontsize{8}{10}\selectfont\ttfamily,
+    numbers=left,
+    numberstyle=\tiny,
+    stepnumber=1,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    tabsize=2,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10}
+}}
+{}
+
+\begin{document}
+
+% PORTADA
+\begin{titlepage}
+\begin{center}
+{\LARGE \textbf{SISTEMA DE RECURSOS HUMANOS}}\\
+\vskip 1cm
+{\Large \textbf{Documentación Técnica para Auditoría}}\\
+\vskip 2cm
+\begin{large}
+\textbf{Tecnologías Utilizadas:}\\
+• PHP 8.x\\
+• MySQL/MariaDB\\
+• HTML5/CSS3\\
+• JavaScript (Vanilla + Feather Icons)\\
+• Tailwind CSS\\
+• Arquitectura MVC modular\\
+\end{large}
+\vskip 2cm
+\begin{large}
+\textbf{Fecha de Generación:}\\
+Diciembre 2024
+\end{large}
+\end{center}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ALCANCE DEL DOCUMENTO
+\section{Alcance del Documento}
+
+Esta documentación técnica abarca el análisis del sistema de gestión de recursos humanos, incluyendo todos los componentes backend desarrollados en PHP, interfaces frontend HTML/CSS/JavaScript, módulos funcionales específicos del dominio RH, configuraciones de seguridad, manejo de errores, y estructura de base de datos. El análisis se limita exclusivamente al código fuente presente en el directorio del proyecto sin incluir configuraciones de servidor externas ni dependencias de sistemas operativos específicos.
+
+% DESCRIPCIÓN GENERAL DEL SISTEMA
+\section{Descripción General del Sistema}
+
+El sistema implementa una plataforma web para gestión integral de recursos humanos con funcionalidades de autenticación, autorización por roles, gestión de empleados, solicitudes administrativas y reportes operativos. La arquitectura utiliza PHP como lenguaje backend con patrón MVC modular, MySQL como base de datos principal, y interfaz web responsiva basada en HTML5/CSS3 con componentes JavaScript interactivos. El sistema implementa medidas de seguridad incluyendo protección CSRF, manejo de sesiones seguras, validación de entrada, y logging de eventos críticos. La funcionalidad se organiza en módulos especializados para diferentes procesos RH como pases, vacaciones, préstamos, tiempo extra y gestión de turnos.
+
+% ESTRUCTURA DEL PROYECTO
+\section{Estructura del Proyecto}
+
+El proyecto presenta una estructura modular con directorio raíz que contiene archivos de configuración principales (index.php, dashboard.php, empleados.php) y subdirectorios especializados: config/ para configuraciones del sistema, includes/ para componentes compartidos, modules/ para módulos funcionales específicos, assets/ para recursos frontend, middleware/ para capas de intermediación, auth/ para funciones de autenticación, security/ para componentes de seguridad, y database/ para scripts y migraciones. La raíz también incluye herramientas de monitoreo (health_check.php, system_monitor.php, log_viewer.php) y archivos de entorno (.env). Los módulos se organizan por dominio funcional bajo modules/ con subdirectorios para altas, bajas, ausentismo, categorías, empleados, pases, préstamos, revisiones, seguridad, tiempo_extra, tiempo_por_tiempo, turnos y vacaciones.
+
+% COMPONENTES BACKEND (PHP)
+\section{Componentes Backend (PHP)}
+
+\subsection{index.php}
+
+Archivo principal de entrada del sistema que inicializa constantes de seguridad, configura manejo de errores, establece configuraciones de sesión, y maneja sistema de reset de contraseñas. Procesa autenticación de usuarios y redirección de rutas según estado de sesión.
+
+\begin{phpcode}
+<?php
+define('RH_SYSTEM', true);
+require_once __DIR__ . '/error_handler.php';
+require_once __DIR__ . '/config/security.php';
+session_start();
+?>
+\end{phpcode}
+
+\subsection{config/init.php}
+
+Script de inicialización centralizado que define constantes del sistema, carga configuraciones base (environment, security, session), inicia sesión si no existe, incluye funciones CSRF y establece conexión a base de datos.
+
+\begin{phpcode}
+<?php
+if (!defined('RH_SYSTEM')) {
+    define('RH_SYSTEM', true);
+}
+require_once __DIR__ . '/../error_handler.php';
+require_once __DIR__ . '/environment.php';
+require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/session_config.php';
+?>
+\end{phpcode}
+
+\subsection{error_handler.php}
+
+Sistema avanzado de monitoreo y captura de errores que configura logging mejorado, variables globales para tracking de contexto, handler personalizado para errores fatales, captura de errores con detalles contextuales, y logging de stack traces.
+
+\begin{phpcode}
+<?php
+ini_set('log_errors', 1);
+ini_set('error_log', __DIR__ . '/logs/php_errors.log');
+ini_set('ignore_repeated_errors', 0);
+
+$_RH_ERROR_CONTEXT = [
+    'start_time' => microtime(true),
+    'user_id' => $_SESSION['user_id'] ?? 'anonymous',
+    'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
+];
+?>
+\end{phpcode}
+
+\subsection{config/database.php}
+
+Clase Database para gestión de conexiones PDO a MySQL con configuración de host, nombre de base de datos, credenciales, manejo de excepciones y funciones auxiliares para manejo de fechas en zona horaria de Coahuila.
+
+\begin{phpcode}
+<?php
+class Database {
+    private $host;
+    private $dbname;
+    private $username;
+    private $password;
+    
+    public function connect() {
+        try {
+            $this->pdo = new PDO("mysql:host={$this->host};dbname={$this->dbname};charset=utf8", 
+                                $this->username, $this->password);
+            $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        } catch(PDOException $e) {
+            die("Connection failed: " . $e->getMessage());
+        }
+    }
+}
+?>
+\end{phpcode}
+
+\subsection{config/security.php}
+
+Manager de seguridad que implementa verificación de límites de intentos de login, bloqueo de cuentas, validación de sesiones, verificación de IP permitida, generación de tokens CSRF, y sanitización de entrada de datos.
+
+\begin{phpcode}
+<?php
+class SecurityManager {
+    private static $maxLoginAttempts;
+    private static $lockoutTime;
+    private static $sessionTimeout;
+    
+    public static function checkLoginAttempts($username) {
+        self::initSettings();
+        if (!isset($_SESSION['login_attempts'])) {
+            $_SESSION['login_attempts'] = [];
+        }
+    }
+}
+?>
+\end{phpcode}
+
+\subsection{includes/csrf.php}
+
+Implementación de protección CSRF que genera tokens únicos por sesión, valida tokens en requests POST, regenera tokens periódicamente, y proporciona funciones helper para formularios.
+
+\begin{phpcode}
+<?php
+function generateCSRFToken() {
+    if (!isset($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function validateCSRFToken($token) {
+    return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
+}
+?>
+\end{phpcode}
+
+\subsection{includes/layout.php}
+
+Template principal del sistema que incluye sistema de rutas dinámicas, verificación de autenticación, configuración de metadatos HTML, detección de tema, estilos CSS personalizados, navegación sidebar, y área de contenido dinámica.
+
+\begin{phpcode}
+<?php
+if (!isset($_SESSION['user_id'])) {
+    header('Location: ' . rhUrl('index.php'));
+    exit;
+}
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title><?php echo isset($page_title) ? htmlspecialchars($page_title) . ' - Sistema RH' : 'Sistema RH'; ?></title>
+</html>
+\end{phpcode}
+
+\subsection{modules/mis_solicitudes.php}
+
+Módulo que implementa dashboard personal de solicitudes del usuario con agregación de solicitudes por tipo, filtros por estado, cálculos de saldos pendientes, integración con múltiples módulos RH, y vista unificada de historial.
+
+\begin{phpcode}
+<?php
+require_once __DIR__ . '/../config/init.php';
+
+$user_id = $_SESSION['user_id'];
+
+// Agregar solicitudes de diferentes módulos
+$pases = obtenerSolicitudesPases($user_id);
+$vacaciones = obtenerSolicitudesVacaciones($user_id);
+$prestamos = obtenerSolicitudesPrestamos($user_id);
+?>
+\end{phpcode}
+
+\subsection{modules/pases/crear.php}
+
+Módulo especializado para gestión de pases que implementa formulario de solicitud, validación de datos, verificación de saldos disponibles, integración con base de datos, workflow de aprobación, y notificaciones por email.
+
+\begin{phpcode}
+<?php
+require_once __DIR__ . '/../../config/init.php';
+
+function procesarSolicitudPase($datos) {
+    $stmt = $pdo->prepare("INSERT INTO pases (usuario_id, fecha_inicio, fecha_fin, motivo, estado) VALUES (?, ?, ?, ?, 'pendiente')");
+    return $stmt->execute([$datos['user_id'], $datos['fecha_inicio'], $datos['fecha_fin'], $datos['motivo']]);
+}
+?>
+\end{phpcode}
+
+\subsection{dashboard.php}
+
+Panel principal del sistema que presenta dashboard personalizado por rol de usuario, métricas de solicitudes pendientes, alertas de tiempo límite, accesos rápidos a módulos frecuentes, y gráficos de estadísticas operativas.
+
+\begin{phpcode}
+<?php
+require_once 'config/init.php';
+
+$user_role = $_SESSION['role'];
+$dashboard_data = obtenerDatosDashboard($user_role);
+
+switch ($user_role) {
+    case 'supervisor':
+        // Dashboard específico para supervisores
+        break;
+    case 'empleado':
+        // Dashboard específico para empleados
+        break;
+}
+?>
+\end{phpcode}
+
+\subsection{empleados.php}
+
+Módulo de gestión de empleados que maneja listado paginado, búsqueda y filtros, alta de nuevos empleados, edición de datos, desactivación lógica, integración con módulos dependientes, y reportes de plantilla.
+
+\begin{phpcode}
+<?php
+require_once 'config/init.php';
+
+function obtenerEmpleados($filtros = []) {
+    $sql = "SELECT * FROM empleados WHERE activo = 1";
+    $params = [];
+    
+    if (!empty($filtros['busqueda'])) {
+        $sql .= " AND (nombre LIKE ? OR apellido LIKE ? OR numero_empleado LIKE ?)";
+        $params[] = "%{$filtros['busqueda']}%";
+    }
+}
+?>
+\end{phpcode}
+
+% COMPONENTES FRONTEND (VISTAS HTML/PHP)
+\section{Componentes Frontend (Vistas HTML/PHP)}
+
+\subsection{dashboard_monitor.html}
+
+Interfaz de monitoreo en tiempo real que presenta métricas del sistema, gráficos de actividad, logs recientes, estado de servicios, alertas de rendimiento, y panel de control administrativo.
+
+\begin{htmlcode}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitor del Sistema - Sistema RH</title>
+    <link rel="stylesheet" href="assets/css/tailwind.css">
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-gray-800 mb-8">Monitor del Sistema</h1>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-700">Usuarios Conectados</h3>
+                <p class="text-3xl font-bold text-blue-600" id="connected-users">0</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+\end{htmlcode}
+
+% COMPONENTES JAVASCRIPT
+\section{Componentes JavaScript}
+
+\subsection{assets/js/feather.min.js}
+
+Librería de iconos Feather que proporciona iconografía consistente para la interfaz, incluye más de 280 iconos vectoriales, optimizada para web con tamaño mínimo, compatible con reemplazo dinámico de contenido.
+
+\begin{javascriptcode}
+// Funcionalidad de iconos Feather
+feather.replace();
+
+// Reemplazar iconos después de carga dinámica de contenido
+function updateIcons() {
+    feather.replace();
+}
+
+// Uso en HTML: <i data-feather="home"></i>
+\end{javascriptcode}
+
+\subsection{Script de Detección de Tema (inline)}
+
+Script embebido en layout.php que detecta preferencia de tema del sistema, aplica tema oscuro/claro inmediatamente, preserva tema durante navegación AJAX, y almacena preferencia en localStorage.
+
+\begin{javascriptcode}
+(function() {
+    const preservedTheme = sessionStorage.getItem('preserveTheme');
+    if (preservedTheme) {
+        localStorage.setItem('theme', preservedTheme);
+        sessionStorage.removeItem('preserveTheme');
+    }
+    
+    const savedTheme = localStorage.getItem('theme');
+    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const currentTheme = savedTheme || systemTheme;
+    
+    if (currentTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+    }
+})();
+\end{javascriptcode}
+
+% COMPONENTES DE ESTILO (CSS)
+\section{Componentes de Estilo (CSS)}
+
+\subsection{src/input.css}
+
+Archivo fuente de Tailwind CSS que define directivas de compilación, incluye componentes base, utilidades personalizadas, configuración de colores institucionales, y configuración de breakpoints responsivos.
+
+\begin{csscode}
+/* Configuración Tailwind CSS */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Variables CSS personalizadas */
+:root {
+    --primary-color: #3B82F6;
+    --secondary-color: #10B981;
+    --danger-color: #EF4444;
+}
+\end{csscode}
+
+\subsection{assets/css/tailwind.css}
+
+Archivo compilado de Tailwind CSS que contiene todas las clases utilitarias generadas, incluye estilos responsivos, variants de estados (hover, focus, active), y optimizaciones de producción.
+
+\begin{csscode}
+/* Clases utilitarias Tailwind */
+.container { width: 100%; margin-right: auto; margin-left: auto; }
+.btn { @apply px-4 py-2 rounded font-medium transition-colors; }
+.btn-primary { @apply bg-blue-600 text-white hover:bg-blue-700; }
+.btn-success { @apply bg-green-600 text-white hover:bg-green-700; }
+\end{csscode}
+
+\subsection{assets/css/fonts.css}
+
+Definición de familias tipográficas del sistema que incluye fuentes web seguras, configuración de fallbacks, optimizaciones para legibilidad, y carga condicional de fuentes externas.
+
+\begin{csscode}
+/* Configuración de fuentes */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+/* Configuración de antialiasing */
+* {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+\end{csscode}
+
+\subsection{Estilos Custom (inline en layout.php)}
+
+Estilos CSS embebidos que definen scrollbar personalizado, estilos para contenido dinámico, transiciones suaves, adaptaciones para tema oscuro, y optimizaciones de experiencia de usuario.
+
+\begin{csscode}
+/* Scrollbar personalizado */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+
+/* Estilos para contenido dinámico */
+.content-area { min-height: calc(100vh - 200px); }
+.content-area .loading { opacity: 0.6; pointer-events: none; }
+
+/* Transiciones globales */
+* { transition: background-color 0.2s ease, color 0.2s ease; }
+\end{csscode}
+
+% ANEXO: ARQUITECTURA DE BASE DE DATOS
+\section{Arquitectura de Base de Datos}
+
+El sistema utiliza MySQL/MariaDB como base de datos principal con esquema relacional normalizado. Las tablas principales incluyen: usuarios para autenticación y roles, empleados para información de personal, pases para solicitudes de salida, vacaciones para gestión de tiempo de descanso, prestamos para solicitudes financieras, tiempo_extra para horas adicionales, turnos para distribución horaria, altas_bajas para movimientos de personal, ausentismo para permisos y faltas, y configuraciones del sistema para parámetros globales. La integridad referencial se mantiene mediante claves foráneas, y el versionado de esquema se gestiona mediante archivos SQL versionados.
+
+% ANEXO: CONFIGURACIONES DE SEGURIDAD
+\section{Configuraciones de Seguridad}
+
+La seguridad del sistema se implementa en múltiples capas: validación de entrada en frontend y backend, protección CSRF mediante tokens únicos, configuración segura de sesiones con timeout y regeneración, protección contra injection attacks mediante prepared statements, logging detallado de eventos de seguridad, bloqueo de IPs sospechosas, validación de roles y permisos por módulo, sanitización de datos de salida, y configuración de headers de seguridad HTTP. El sistema implementa rate limiting para prevenir ataques de fuerza bruta y mantiene auditoría de acciones críticas.
+
+\end{document}

@@ -1,0 +1,41 @@
+# Archivos de configuración local
+.env
+.env.local
+.env.*.local
+
+# Node modules
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Logs
+logs/
+*.log
+
+# Archivos temporales del sistema
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.sublime-workspace
+
+# Compilados y distribuciones
+dist/
+build/
+
+# Cache
+.cache/
+.eslintcache
+
+# Archivos de backup
+*.bak
+*.backup
+
+# Directorios de datos sensibles
+data/
+backups/
